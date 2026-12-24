@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>双人试键 · 拾光游戏窗</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.6 system-ui,"PingFang SC",sans-serif;background:#0c151f;color:#f3f7fb}
+main{width:min(960px,93%);margin:clamp(16px,5vh,56px) auto}
+header,footer,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+small,footer,.muted{color:#adc1d3}small{letter-spacing:2px;font:600 13px ui-monospace,monospace}
+h1{font-size:clamp(25px,4vw,36px);margin:4px 0}p{margin:6px 0 14px}h2{font-size:17px;font-weight:550;margin:0;color:var(--accent)}
+button{border:1px solid #43576b;background:transparent;color:#e0eefa;border-radius:24px;padding:8px 17px;font:inherit;cursor:pointer}button:hover{background:#213247}
+.pads{display:grid;grid-template-columns:4fr 5fr;gap:15px;margin:18px 0}
+section,aside{border:1px solid #314050;border-radius:20px;padding:clamp(14px,2vw,23px);background:#14212e}
+section{display:flex;flex-direction:column;justify-content:space-between;gap:18px;--accent:#7fe4ce}
+section+section{--accent:#ffd287}
+.play{display:flex;gap:clamp(10px,1.7vw,24px);align-items:end;justify-content:center;padding:12px 0}
+.grid{display:grid;gap:6px;grid-template-columns:repeat(3,clamp(32px,5.1vw,55px))}
+kbd{font:600 19px/1 ui-monospace,monospace;display:grid;place-items:center;aspect-ratio:1.05;background:#25364a;border:1px solid #405770;border-radius:10px;box-shadow:0 3px 0 #070f17;color:#e3ebf6}
+kbd:empty{visibility:hidden}kbd.on{background:var(--accent);color:#0c151f;transform:translateY(3px);border-color:var(--accent);box-shadow:none}
+.info{font-size:14px;min-height:24px;color:#c9d6e6}#code{font-family:ui-monospace,monospace;color:#ffdb9d}
+.test{padding:13px 18px;margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-radius:12px;background:#1d2e40}
+strong{color:#f9d699;white-space:nowrap}.pass{color:#82edd8}#peak{font-variant-numeric:tabular-nums}footer{font-size:13px;margin:18px 2px}
+@media(max-width:760px){.pads{grid-template-columns:1fr}section{gap:5px}.play{padding:9px 0}.grid{grid-template-columns:repeat(3,clamp(33px,10vw,47px))}.test{font-size:14px}main{margin-top:16px}}
+</style>
+<main>
+<header><div><small>⌘ 2　切换数字排映射　 /　 ⌘ [　返回</small><h1>双人试键</h1></div><button id="reset" type="button">重新测试</button></header>
+<p class="muted">点一下页面，切到英文输入。两人按住下方组合，亮起的键就是浏览器此刻收到的键。</p>
+<div class="pads">
+<section><h2>1P　Mac 自带键盘</h2><div class="play"><div id="move" class="grid"></div><div id="act" class="grid"></div></div>
+<div class="info">左手移动，右手出招</div></section>
+<section><h2>2P　外接小键盘</h2><div class="play"><div id="arrows" class="grid"></div><div id="num" class="grid"></div></div>
+<div class="info" id="kind">按一次数字，看看网页收到哪种键码</div></section></div>
+<aside>
+<div class="bar"><b id="peak">当前 0 键　最多 0 键</b><span class="muted">最近数字键　<span id="code">—</span></span></div>
+<div class="test"><span>①　2P 同时按住 → ＋ ↑ ＋ 1</span><strong id="s1">待测试</strong></div>
+<div class="test"><span>②　保持上面三个键，1P 再按住 D ＋ J</span><strong id="s2">待测试</strong></div>
+</aside>
+<p class="muted" style="margin-top:16px">若有键没亮，先单按试试，再把方向和数字换个组合。两步通过只说明网页收到了这组键，具体游戏还要看它的按键设置。</p>
+<footer><span>离线运行 · 只检测图上的键和主键盘数字 · 不保存输入</span><span>松手后保留测试结果，刷新即可清空</span></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id), caps=new Map(), held=new Set();
+function block(id,labels,keys){
+  [...labels].forEach((label,i)=>{
+    const k=document.createElement('kbd');
+    if(label!==' '){k.textContent=label;caps.set(keys?keys[i]:'Key'+label,k);}
+    el(id).append(k);
+  });
+}
+block('move',' W ASD');block('act','UIOJKL');
+block('arrows',' ↑ ←↓→',[null,'ArrowUp',null,'ArrowLeft','ArrowDown','ArrowRight']);
+block('num','789456123 0 ',[...'789456123 0 '].map(i=>'Numpad'+i));
+let peak=0;
+function draw(){
+  const active=new Set([...held].map(c=>c.replace(/^Digit/,'Numpad')));
+  caps.forEach((k,c)=>k.classList.toggle('on',active.has(c)));
+  peak=Math.max(peak,active.size);
+  el('peak').textContent='当前 '+active.size+' 键　最多 '+peak+' 键';
+  if(['ArrowRight','ArrowUp','Numpad1'].every(c=>active.has(c))){
+    for(const id of active.has('KeyD')&&active.has('KeyJ')?['s1','s2']:['s1']){
+      el(id).textContent='已同时收到';el(id).className='pass';
+    }
+  }
+}
+function handle(e){
+  const c=e.code, down=e.type==='keydown', number=/^(Digit|Numpad)[0-9]$/.test(c);
+  if(!caps.has(c)&&!number)return;
+  if(down&&(e.metaKey||e.altKey||e.ctrlKey||e.isComposing))return;
+  e.preventDefault();
+  if(down){
+    if(e.repeat)return;
+    held.add(c);
+    if(number){
+      el('code').textContent=c;
+      el('kind').textContent=c.startsWith('Numpad')?'识别为小键盘数字':'识别为主键盘数字，部分游戏会区分这两种键';
+    }
+  }else held.delete(c);
+  draw();
+}
+window.addEventListener('keydown',handle);window.addEventListener('keyup',handle);
+window.addEventListener('blur',()=>{held.clear();draw()});
+el('reset').onclick=()=>{held.clear();peak=0;el('code').textContent='—';
+  el('kind').textContent='按一次数字，看看网页收到哪种键码';
+  for(const id of ['s1','s2']){el(id).textContent='待测试';el(id).className=''}draw()};
+</script>
+</html>
