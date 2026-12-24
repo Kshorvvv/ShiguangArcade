@@ -15,7 +15,7 @@ fetch() {
         target="$partial"
         echo "Downloading Ruffle $version from npm..."
         curl --fail --silent --show-error --proto '=https' --retry 2 \
-            --connect-timeout 15 --max-time 180 --output "$target" \
+            --connect-timeout 15 --speed-limit 1024 --speed-time 45 --max-time 900 --output "$target" \
             "https://registry.npmjs.org/@ruffle-rs/ruffle/-/ruffle-$version.tgz"
     fi
     if ! printf '%s  %s\n' "$expected" "$target" | shasum -a 256 --check --status -; then
